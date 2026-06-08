@@ -39,6 +39,25 @@ const FRESH = [
   { key: 'edit_sip',    label: 'Edit SIP',          priority: 6, icon: 'edit',     flow: 'order',        desc: 'Modify an existing SIP', mtfBlocked: true },
 ];
 
+// Smallcases mapped to the broker — used by FR15 fresh-action smallcase picker
+const BROKER_SMALLCASES = [
+  { name: 'All Weather Investing',    manager: 'Windmill Capital',    type: 'Equity', scid: 'SCAW0001' },
+  { name: 'Top 100 Stocks',           manager: 'Windmill Capital',    type: 'Equity', scid: 'SCTOP001' },
+  { name: 'House of Tata',            manager: 'Windmill Capital',    type: 'Equity', scid: 'SCHT0001' },
+  { name: 'Smart Beta',               manager: 'Windmill Capital',    type: 'Equity', scid: 'SCSB0001' },
+  { name: 'IT Tracker',               manager: 'Windmill Capital',    type: 'Equity', scid: 'SCIT0001' },
+  { name: 'Brand Value',              manager: 'Windmill Capital',    type: 'Equity', scid: 'SCBV0001' },
+  { name: 'Banking Tracker',          manager: 'Windmill Capital',    type: 'Equity', scid: 'SCBT0001' },
+  { name: 'Capitalmind Momentum',     manager: 'Capitalmind',         type: 'Equity', scid: 'SCCM0001' },
+  { name: 'Dividend Aristocrats',     manager: 'Niveshaay',           type: 'Equity', scid: 'SCDA0001' },
+  { name: 'Omniscience Multifactor',  manager: 'Omniscience Capital', type: 'Equity', scid: 'SCOM0001' },
+  { name: 'Equity & Gold',            manager: 'smallcase Managers',  type: 'Equity', scid: 'SCEG0001' },
+  { name: 'Green Energy',             manager: 'Wright Research',     type: 'Equity', scid: 'SCGE0001' },
+  { name: 'Wright Momentum',          manager: 'Wright Research',     type: 'Equity', scid: 'SCWM0001' },
+  { name: 'Gold & PSU Debt',          manager: 'smallcase Managers',  type: 'MF',     scid: 'SCGP0001' },
+  { name: 'Leveraged Largecap',       manager: 'smallcase Managers',  type: 'MTF',    scid: 'SCLL0001' },
+];
+
 // ISCID states (PRD 3.4.3 FR16–FR18)
 const ISCID = {
   valid:   { label: 'Valid',          tone: 'green', desc: 'No pending repairs and all batches complete. Fresh actions available.' },
@@ -278,22 +297,24 @@ let COLLATERAL_SEED = [
 
 const PARTNERS_SEED = {
   'zerodha|dealer': [
-    { name: 'Rohit Deshpande', email: 'dealer@zerodha.com' },
-    { name: 'Anil Verma', email: 'anil.verma@zerodha.com' },
-    { name: 'Sunita Pillai', email: 'sunita.pillai@zerodha.com' },
-    { name: 'Mahesh Agarwal', email: 'mahesh.agarwal@zerodha.com' },
+    // FR2: Dealer CSV has 3 columns — name, email, client_id
+    { name: 'Rohit Deshpande', email: 'dealer@zerodha.com',           clientId: 'ZRD10234' },
+    { name: 'Anil Verma',      email: 'anil.verma@zerodha.com',       clientId: 'ZRD10456' },
+    { name: 'Sunita Pillai',   email: 'sunita.pillai@zerodha.com',    clientId: 'ZRD10891' },
+    { name: 'Mahesh Agarwal',  email: 'mahesh.agarwal@zerodha.com',   clientId: 'ZRD11002' },
   ],
   'zerodha|rm': [
-    { name: 'Sneha Iyer', email: 'rm@zerodha.com' },
-    { name: 'Faisal Ahmed', email: 'faisal.ahmed@zerodha.com' },
-    { name: 'Divya Shetty', email: 'divya.shetty@zerodha.com' },
+    // FR2: RM CSV has 2 columns — name, email
+    { name: 'Sneha Iyer',    email: 'rm@zerodha.com' },
+    { name: 'Faisal Ahmed',  email: 'faisal.ahmed@zerodha.com' },
+    { name: 'Divya Shetty',  email: 'divya.shetty@zerodha.com' },
   ],
   'upstox|dealer': [
-    { name: 'Gaurav Sinha', email: 'gaurav.sinha@upstox.com' },
+    { name: 'Gaurav Sinha', email: 'gaurav.sinha@upstox.com', clientId: 'UPX10001' },
   ],
   'upstox|rm': [],
   'angelone|dealer': [
-    { name: 'Ramesh Babu', email: 'ramesh.babu@angelone.in' },
+    { name: 'Ramesh Babu', email: 'ramesh.babu@angelone.in', clientId: 'AO10001' },
   ],
   'angelone|rm': [],
 };
@@ -851,44 +872,108 @@ function Metric({ label, children, tone }) {
   );
 }
 
-function FreshActionMenu({ client, onFresh, mtf }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    const h = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, []);
-  const items = FRESH.filter((f) => !(mtf && f.mtfBlocked));
-  return (
-    <div className="relative" ref={ref}>
-      <Btn size="sm" variant="soft" icon="plus" onClick={() => setOpen(!open)}>Fresh action</Btn>
-      {open && (
-        <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-xl shadow-pop ring-1 ring-slate-200 p-1.5 z-20 animate-fadein">
-          <div className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-faint uppercase tracking-wide">In priority order</div>
-          {items.map((f, i) => (
-            <button key={f.key} onClick={() => { setOpen(false); onFresh(client, f); }}
-              className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-slate-50">
-              <span className="grid place-items-center w-6 h-6 rounded-md bg-slate-100 text-ink-soft text-[11px] font-bold">{f.priority}</span>
-              <span className="flex-1">
-                <span className="block text-sm font-semibold text-ink flex items-center gap-1.5"><Icon name={f.icon} className="w-3.5 h-3.5 text-ink-soft" />{f.label}</span>
-                <span className="block text-[11px] text-ink-faint">{f.desc}</span>
+/* FR15 — Fresh action wizard: step 1 = search + pick smallcase from broker meta;
+   step 2 = pick action in priority order for that smallcase. */
+function FreshActionWizard({ client, mtf, onFresh, onClose }) {
+  const [q, setQ] = useState('');
+  const [selectedSC, setSelectedSC] = useState(null);
+
+  const scList = BROKER_SMALLCASES.filter((sc) =>
+    !q || sc.name.toLowerCase().includes(q.toLowerCase()) || sc.manager.toLowerCase().includes(q.toLowerCase())
+  );
+  const freshItems = FRESH.filter((f) => !(mtf && f.mtfBlocked));
+
+  const typeBadge = (type) => ({
+    MTF: 'bg-violet-50 text-violet-700 ring-violet-200',
+    MF:  'bg-sky-50 text-sky-700 ring-sky-200',
+  }[type] || 'bg-brand-50 text-brand-700 ring-brand-200');
+
+  // ── Step 1: search & select smallcase ──────────────────────────────────────
+  if (!selectedSC) {
+    return (
+      <Modal title="Fresh action" subtitle={`Step 1 of 2 — select a smallcase for ${client.name}`} onClose={onClose}>
+        <div className="relative mb-3">
+          <Icon name="search" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by smallcase or manager"
+            className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 outline-none" />
+        </div>
+        <p className="text-[11px] text-ink-faint mb-2">Showing {scList.length} smallcase{scList.length !== 1 ? 's' : ''} mapped to this broker</p>
+        <div className="space-y-1 max-h-72 overflow-y-auto">
+          {scList.map((sc) => (
+            <button key={sc.scid} onClick={() => setSelectedSC(sc)}
+              className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-brand-50 transition ring-1 ring-transparent hover:ring-brand-200 group">
+              <span className={cx('flex-none grid place-items-center w-9 h-9 rounded-lg text-xs font-bold ring-1', typeBadge(sc.type))}>
+                {sc.type}
               </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-semibold text-ink truncate">{sc.name}</span>
+                <span className="block text-[11px] text-ink-faint truncate">{sc.manager} · {sc.scid}</span>
+              </span>
+              <Icon name="chevRight" className="w-4 h-4 text-ink-faint group-hover:text-brand-600 transition" />
             </button>
           ))}
-          {mtf && <div className="px-2.5 py-1.5 text-[11px] text-amber-700 flex items-center gap-1.5"><Icon name="info" className="w-3.5 h-3.5" /> SIP actions hidden for -mtf broker</div>}
+          {!scList.length && (
+            <div className="text-center py-10 text-sm text-ink-faint">No smallcases match "{q}".</div>
+          )}
         </div>
-      )}
-    </div>
+      </Modal>
+    );
+  }
+
+  // ── Step 2: select fresh action (priority ordered) ─────────────────────────
+  return (
+    <Modal title="Fresh action"
+      subtitle={`Step 2 of 2 — ${selectedSC.name} · ${client.name}`}
+      onClose={onClose}
+      footer={
+        <Btn variant="ghost" onClick={() => setSelectedSC(null)}>
+          <Icon name="chevRight" className="w-4 h-4 rotate-180" /> Back to smallcase
+        </Btn>
+      }>
+      {/* Selected smallcase chip */}
+      <div className="mb-4 rounded-xl bg-brand-50 ring-1 ring-brand-200 px-3.5 py-2.5 flex items-center gap-3">
+        <span className={cx('flex-none grid place-items-center w-9 h-9 rounded-lg text-xs font-bold ring-1', typeBadge(selectedSC.type))}>
+          {selectedSC.type}
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-semibold text-ink">{selectedSC.name}</span>
+          <span className="block text-[11px] text-ink-faint">{selectedSC.manager} · {selectedSC.scid}</span>
+        </span>
+      </div>
+
+      <div className="text-[11px] font-semibold text-ink-faint uppercase tracking-wide mb-2">Select action · in priority order</div>
+      <div className="space-y-1.5">
+        {freshItems.map((f) => (
+          <button key={f.key} onClick={() => onFresh(client, f, selectedSC)}
+            className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 ring-slate-200 hover:ring-brand-300 hover:bg-slate-50 transition group">
+            <span className="grid place-items-center w-7 h-7 rounded-lg bg-slate-100 text-ink-soft text-[11px] font-bold flex-none">{f.priority}</span>
+            <span className="grid place-items-center w-7 h-7 rounded-lg bg-brand-50 text-brand-600 flex-none group-hover:bg-brand-100 transition">
+              <Icon name={f.icon} className="w-3.5 h-3.5" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold text-ink">{f.label}</span>
+              <span className="block text-[11px] text-ink-faint">{f.desc}</span>
+            </span>
+            <Icon name="chevRight" className="w-4 h-4 text-ink-faint group-hover:text-brand-600 transition" />
+          </button>
+        ))}
+        {mtf && (
+          <div className="mt-1 px-3 py-2 text-[11px] text-amber-700 bg-amber-50 ring-1 ring-amber-200 rounded-lg flex items-center gap-1.5">
+            <Icon name="info" className="w-3.5 h-3.5" /> SIP actions hidden — MTF broker
+          </div>
+        )}
+      </div>
+    </Modal>
   );
 }
 
 function ClientDetail({ client, persona, onAction, onFresh, mtf }) {
+  const [freshOpen, setFreshOpen] = useState(false);
   return (
     <div className="animate-fadein rounded-xl bg-white ring-1 ring-slate-200 p-4">
       <div className="flex items-center justify-between mb-3">
         <div className="text-xs font-semibold text-ink-soft uppercase tracking-wide">Smallcases & pending actions</div>
-        <FreshActionMenu client={client} onFresh={onFresh} mtf={mtf} />
+        <Btn size="sm" variant="soft" icon="plus" onClick={() => setFreshOpen(true)}>Fresh action</Btn>
       </div>
       <div className="space-y-3">
         {client.smallcases.filter((sc) => sc.currentValue > 0 || sc.pendings.length).map((sc, i) => {
@@ -964,6 +1049,11 @@ function ClientDetail({ client, persona, onAction, onFresh, mtf }) {
           );
         })}
       </div>
+      {freshOpen && (
+        <FreshActionWizard client={client} mtf={mtf}
+          onFresh={(c, f, sc) => { setFreshOpen(false); onFresh(c, f, sc); }}
+          onClose={() => setFreshOpen(false)} />
+      )}
     </div>
   );
 }
@@ -1346,10 +1436,12 @@ function OrderFlowModal({ ctx, persona, broker, user, onClose, onComplete }) {
 
 function ProfileRedirectModal({ ctx, broker, onClose }) {
   return (
-    <Modal title="Smallcase profile" subtitle={ctx.client?.name} onClose={onClose} footer={<Btn onClick={onClose}>Close</Btn>}>
+    <Modal title="Smallcase profile"
+      subtitle={`${ctx.client?.name || ''}${ctx.smallcase ? ' · ' + ctx.smallcase.name : ''}`}
+      onClose={onClose} footer={<Btn onClick={onClose}>Close</Btn>}>
       <div className="text-center py-4">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-600 grid place-items-center mb-4"><Icon name="ext" className="w-7 h-7" /></div>
-        <p className="font-semibold text-ink">Opening the smallcase profile on {broker}</p>
+        <p className="font-semibold text-ink">Opening {ctx.smallcase?.name || 'smallcase'} profile on {broker}</p>
         <p className="text-sm text-ink-soft mt-1">In production this opens the broker platform in a new tab with the smallcase profile for the client.</p>
       </div>
     </Modal>
@@ -1411,16 +1503,23 @@ function CollateralsView({ collaterals, onToast }) {
 }
 
 /* ============================== ADMIN: PARTNER ACCESS (FR1–FR6) ============================== */
-function parseCSV(text) {
+/* FR2: Dealer CSV = 3 cols (name, email, client_id); RM CSV = 2 cols (name, email) */
+function parsePartnerCSV(text, role) {
+  const isDealer = role === 'dealer';
+  const expectedCols = isDealer ? 3 : 2;
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const rows = [];
   for (let i = 0; i < lines.length; i++) {
     const parts = lines[i].split(',').map((s) => s.trim());
-    if (i === 0 && /name/i.test(parts[0]) && /email/i.test(parts[1] || '')) continue; // header
-    if (parts.length !== 2 || !parts[0] || !parts[1] || !parts[1].includes('@')) {
+    // skip header: first row where col0≈"name" and col1≈"email"
+    if (i === 0 && /name/i.test(parts[0]) && /email/i.test(parts[1] || '')) continue;
+    if (parts.length !== expectedCols || !parts[0] || !parts[1] || !parts[1].includes('@')) {
       return { error: true };
     }
-    rows.push({ name: parts[0], email: parts[1].toLowerCase() });
+    if (isDealer && !parts[2]) return { error: true };
+    const row = { name: parts[0], email: parts[1].toLowerCase() };
+    if (isDealer) row.clientId = parts[2].toUpperCase();
+    rows.push(row);
   }
   return { rows };
 }
@@ -1431,27 +1530,44 @@ function AdminPartners({ partners, setPartners, onToast }) {
   const [q, setQ] = useState('');
   const [nm, setNm] = useState('');
   const [em, setEm] = useState('');
+  const [cid, setCid] = useState(''); // FR2: client ID for dealer role
   const addRef = useRef(null);
   const rmRef = useRef(null);
   const key = `${broker}|${role}`;
   const rows = partners[key] || [];
-  const filtered = rows.filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase()) || r.email.toLowerCase().includes(q.toLowerCase()));
+  const isDealer = role === 'dealer';
 
+  // FR3: search by name, email, or client ID (dealers)
+  const filtered = rows.filter((r) =>
+    !q ||
+    r.name.toLowerCase().includes(q.toLowerCase()) ||
+    r.email.toLowerCase().includes(q.toLowerCase()) ||
+    (isDealer && (r.clientId || '').toLowerCase().includes(q.toLowerCase()))
+  );
+
+  // FR4a: single inline entry
   const addOne = () => {
     if (!nm.trim() || !em.includes('@')) { onToast({ kind: 'warn', title: 'Enter a valid name and email' }); return; }
+    if (isDealer && !cid.trim()) { onToast({ kind: 'warn', title: 'Client ID required', body: 'Each dealer entry must include a mapped client ID (e.g. ZRD10234).' }); return; }
     const email = em.trim().toLowerCase();
     if (rows.some((r) => r.email === email)) { onToast({ kind: 'warn', title: 'Already on the list', body: `${email} already exists for ${broker} · ${role}.` }); return; }
-    setPartners((p) => ({ ...p, [key]: [...(p[key] || []), { name: nm.trim(), email }] }));
-    setNm(''); setEm('');
+    const entry = { name: nm.trim(), email };
+    if (isDealer) entry.clientId = cid.trim().toUpperCase();
+    setPartners((p) => ({ ...p, [key]: [...(p[key] || []), entry] }));
+    setNm(''); setEm(''); setCid('');
     onToast({ kind: 'success', title: 'Partner added', body: `${email} added to ${broker} · ${role}.` });
   };
 
+  // FR4b / FR6: bulk CSV upload — FR2 format enforced per role
   const bulkAdd = (e) => {
     const file = e.target.files[0]; if (!file) return;
     const r = new FileReader();
     r.onload = () => {
-      const res = parseCSV(String(r.result));
-      if (res.error) { onToast({ kind: 'warn', title: 'Invalid file', body: "We're unable to process the file due to an invalid format. Please check and try uploading it again." }); e.target.value = ''; return; }
+      const res = parsePartnerCSV(String(r.result), role);
+      if (res.error) {
+        onToast({ kind: 'warn', title: 'Invalid file', body: "We're unable to process the file due to an invalid format. Please check and try uploading it again." });
+        e.target.value = ''; return;
+      }
       const existing = new Set(rows.map((x) => x.email));
       const fresh = res.rows.filter((x) => !existing.has(x.email));
       setPartners((p) => ({ ...p, [key]: [...(p[key] || []), ...fresh] }));
@@ -1461,20 +1577,26 @@ function AdminPartners({ partners, setPartners, onToast }) {
     r.readAsText(file);
   };
 
+  // FR5b / FR6: bulk removal via CSV — matched by email; login revoked immediately
   const bulkRemove = (e) => {
     const file = e.target.files[0]; if (!file) return;
     const r = new FileReader();
     r.onload = () => {
-      const res = parseCSV(String(r.result));
-      if (res.error) { onToast({ kind: 'warn', title: 'Invalid file', body: "We're unable to process the file due to an invalid format. Please check and try uploading it again." }); e.target.value = ''; return; }
+      const res = parsePartnerCSV(String(r.result), role);
+      if (res.error) {
+        onToast({ kind: 'warn', title: 'Invalid file', body: "We're unable to process the file due to an invalid format. Please check and try uploading it again." });
+        e.target.value = ''; return;
+      }
       const drop = new Set(res.rows.map((x) => x.email));
+      const removed = rows.filter((x) => drop.has(x.email)).length;
       setPartners((p) => ({ ...p, [key]: (p[key] || []).filter((x) => !drop.has(x.email)) }));
-      onToast({ kind: 'success', title: 'File uploaded successfully', body: `Removed ${(rows.filter((x) => drop.has(x.email))).length} partner(s). Login eligibility revoked immediately.` });
+      onToast({ kind: 'success', title: 'File uploaded successfully', body: `Removed ${removed} partner(s). Login eligibility revoked immediately.` });
       e.target.value = '';
     };
     r.readAsText(file);
   };
 
+  // FR5a: single removal
   const removeOne = (email) => {
     setPartners((p) => ({ ...p, [key]: (p[key] || []).filter((x) => x.email !== email) }));
     onToast({ kind: 'success', title: 'Partner removed', body: `${email} can no longer log in.` });
@@ -1482,57 +1604,139 @@ function AdminPartners({ partners, setPartners, onToast }) {
 
   const downloadList = () => onToast({ kind: 'info', title: 'Download', body: `Exporting ${rows.length} ${role}(s) for ${broker} as CSV.` });
 
+  const csvHint = isDealer
+    ? (<>Exactly <b>3 columns</b>: <b>name</b>, <b>email</b>, <b>client_id</b>. Only new unique partners appended.</>)
+    : (<>Exactly <b>2 columns</b>: <b>name</b>, <b>email</b>. Only new unique partners appended.</>);
+
+  const colCount = isDealer ? 4 : 3;
+
   return (
     <div className="p-6 max-w-[1200px] mx-auto space-y-5">
-      <div className="bg-white rounded-2xl shadow-card ring-1 ring-slate-200/70 p-4 flex flex-wrap items-center gap-3">
-        <Field label="Broker"><select value={broker} onChange={(e) => setBroker(e.target.value)} className={inputCls}><option value="zerodha">Zerodha</option><option value="upstox">Upstox</option><option value="angelone">Angel One</option></select></Field>
+      {/* Broker + role selector */}
+      <div className="bg-white rounded-2xl shadow-card ring-1 ring-slate-200/70 p-4 flex flex-wrap items-center gap-4">
+        <Field label="Broker">
+          <select value={broker} onChange={(e) => setBroker(e.target.value)} className={inputCls}>
+            <option value="zerodha">Zerodha</option>
+            <option value="upstox">Upstox</option>
+            <option value="angelone">Angel One</option>
+          </select>
+        </Field>
         <div>
           <span className="block text-xs font-semibold text-ink-soft mb-1">Role</span>
-          <Segmented value={role} onChange={setRole} options={[{ value: 'dealer', label: 'Dealer' }, { value: 'rm', label: 'RM' }]} />
+          <Segmented value={role} onChange={(v) => { setRole(v); setCid(''); setQ(''); }}
+            options={[{ value: 'dealer', label: 'Dealer' }, { value: 'rm', label: 'RM' }]} />
         </div>
-        <div className="ml-auto self-end flex items-center gap-2">
+        {/* CSV format reminder per role */}
+        <div className="hidden md:flex flex-1 items-center gap-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 px-3 py-2 text-[11px] text-ink-faint">
+          <Icon name="info" className="w-3.5 h-3.5 flex-none text-brand-500" />
+          {isDealer
+            ? <span><b className="text-ink">Dealer CSV:</b> name, email, client_id (3 cols)</span>
+            : <span><b className="text-ink">RM CSV:</b> name, email (2 cols)</span>}
+        </div>
+        <div className="ml-auto self-end">
           <Btn variant="outline" icon="download" onClick={downloadList}>Download list</Btn>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4">
+        {/* Add partners panel */}
         <div className="bg-white rounded-2xl shadow-card ring-1 ring-slate-200/70 p-4">
-          <h3 className="font-bold text-ink text-sm mb-3 flex items-center gap-2"><Icon name="plus" className="w-4 h-4 text-brand-600" /> Add partners</h3>
+          <h3 className="font-bold text-ink text-sm mb-3 flex items-center gap-2">
+            <Icon name="plus" className="w-4 h-4 text-brand-600" /> Add partners
+          </h3>
+          {/* FR4a: single inline entry */}
           <div className="space-y-3">
-            <Field label="Name"><input className={inputCls} value={nm} onChange={(e) => setNm(e.target.value)} placeholder="Partner name" /></Field>
-            <Field label="Email"><input className={inputCls} value={em} onChange={(e) => setEm(e.target.value)} placeholder="partner@broker.com" /></Field>
+            <Field label="Name">
+              <input className={inputCls} value={nm} onChange={(e) => setNm(e.target.value)} placeholder="Partner name" />
+            </Field>
+            <Field label="Email">
+              <input className={inputCls} value={em} onChange={(e) => setEm(e.target.value)} placeholder="partner@broker.com" />
+            </Field>
+            {/* FR2: client ID field only for dealers */}
+            {isDealer && (
+              <Field label="Client ID" hint="Mapped client for this dealer (required)">
+                <input className={cx(inputCls, 'font-mono uppercase')} value={cid}
+                  onChange={(e) => setCid(e.target.value.toUpperCase())}
+                  placeholder="e.g. ZRD10234" />
+              </Field>
+            )}
             <Btn className="w-full" icon="plus" onClick={addOne}>Add single partner</Btn>
           </div>
-          <div className="my-3 flex items-center gap-2 text-[11px] text-ink-faint"><span className="flex-1 h-px bg-slate-200" />OR<span className="flex-1 h-px bg-slate-200" /></div>
+
+          <div className="my-3 flex items-center gap-2 text-[11px] text-ink-faint">
+            <span className="flex-1 h-px bg-slate-200" />OR<span className="flex-1 h-px bg-slate-200" />
+          </div>
+
+          {/* FR4b: bulk CSV upload */}
           <input ref={addRef} type="file" accept=".csv" className="hidden" onChange={bulkAdd} />
-          <Btn variant="outline" className="w-full" icon="upload" onClick={() => addRef.current.click()}>Bulk upload CSV</Btn>
-          <p className="text-[11px] text-ink-faint mt-2">Exactly two columns: <b>name</b>, <b>email</b>. Only new, unique partners are appended.</p>
+          <Btn variant="outline" className="w-full" icon="upload" onClick={() => addRef.current.click()}>
+            Bulk upload CSV
+          </Btn>
+          <p className="text-[11px] text-ink-faint mt-2">{csvHint}</p>
+
+          {/* FR5b: bulk remove via CSV */}
           <input ref={rmRef} type="file" accept=".csv" className="hidden" onChange={bulkRemove} />
-          <Btn variant="ghost" className="w-full mt-1 text-rose-600 hover:bg-rose-50" icon="trash" onClick={() => rmRef.current.click()}>Bulk remove via CSV</Btn>
+          <Btn variant="ghost" className="w-full mt-1 text-rose-600 hover:bg-rose-50" icon="trash"
+            onClick={() => rmRef.current.click()}>
+            Bulk remove via CSV
+          </Btn>
         </div>
 
+        {/* Eligible partners list */}
         <div className="lg:col-span-2 bg-white rounded-2xl shadow-card ring-1 ring-slate-200/70 overflow-hidden">
           <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
-            <h3 className="font-bold text-ink text-sm mr-auto">Eligible {role === 'rm' ? 'RMs' : 'dealers'} · {BROKER_LABEL[broker]} <span className="text-ink-faint font-medium">({rows.length})</span></h3>
+            <h3 className="font-bold text-ink text-sm mr-auto">
+              Eligible {role === 'rm' ? 'RMs' : 'dealers'} · {BROKER_LABEL[broker]}
+              <span className="text-ink-faint font-medium"> ({rows.length})</span>
+            </h3>
             <div className="relative">
               <Icon name="search" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" className="w-56 rounded-lg border border-slate-300 pl-9 pr-3 py-1.5 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 outline-none" />
+              {/* FR3: search by name, email, or client ID */}
+              <input value={q} onChange={(e) => setQ(e.target.value)}
+                placeholder={isDealer ? 'Name, email or client ID' : 'Name or email'}
+                className="w-56 rounded-lg border border-slate-300 pl-9 pr-3 py-1.5 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 outline-none" />
             </div>
           </div>
           <div className="max-h-[440px] overflow-y-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-slate-50/90 backdrop-blur text-xs border-b border-slate-100">
-                <tr><th className="px-4 py-2.5 text-left font-semibold text-ink-soft">Name</th><th className="px-4 py-2.5 text-left font-semibold text-ink-soft">Email</th><th className="w-12" /></tr>
+                <tr>
+                  <th className="px-4 py-2.5 text-left font-semibold text-ink-soft">Name</th>
+                  <th className="px-4 py-2.5 text-left font-semibold text-ink-soft">Email</th>
+                  {/* FR2/FR3: client ID column only for dealers */}
+                  {isDealer && <th className="px-4 py-2.5 text-left font-semibold text-ink-soft">Client ID</th>}
+                  <th className="w-12" />
+                </tr>
               </thead>
               <tbody>
                 {filtered.map((r) => (
                   <tr key={r.email} className="border-b border-slate-50 hover:bg-slate-50">
                     <td className="px-4 py-2.5 font-medium text-ink">{r.name}</td>
                     <td className="px-4 py-2.5 text-ink-soft font-mono text-xs">{r.email}</td>
-                    <td className="px-4 text-right"><button onClick={() => removeOne(r.email)} className="text-ink-faint hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50" title="Remove (revokes login)"><Icon name="trash" className="w-4 h-4" /></button></td>
+                    {isDealer && (
+                      <td className="px-4 py-2.5 text-ink-soft font-mono text-xs">
+                        {r.clientId
+                          ? <span className="inline-flex items-center gap-1 bg-slate-100 rounded px-1.5 py-0.5">{r.clientId}</span>
+                          : <span className="text-ink-faint">—</span>}
+                      </td>
+                    )}
+                    {/* FR5a: single removal */}
+                    <td className="px-4 text-right">
+                      <button onClick={() => removeOne(r.email)}
+                        className="text-ink-faint hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50"
+                        title="Remove partner — revokes login immediately">
+                        <Icon name="trash" className="w-4 h-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
-                {!filtered.length && <tr><td colSpan={3} className="px-4 py-10 text-center text-ink-faint text-sm">{rows.length ? `No matches for "${q}".` : 'No eligible partners yet. Add some on the left.'}</td></tr>}
+                {!filtered.length && (
+                  <tr>
+                    <td colSpan={colCount} className="px-4 py-10 text-center text-ink-faint text-sm">
+                      {rows.length ? `No matches for "${q}".` : 'No eligible partners yet. Add some on the left.'}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -1676,11 +1880,12 @@ function App() {
     else setFlow({ kind: 'order', client, smallcase: scWithId, action });
   };
 
-  // Fresh action from the menu
-  const onFresh = (client, fresh) => {
-    if (fresh.flow === 'subscription') setFlow({ kind: 'subscription', client, smallcase: { name: 'New subscription', scid: 'SCNEW01' } });
-    else if (fresh.flow === 'profile') setFlow({ kind: 'profile', client });
-    else setFlow({ kind: 'order', client, label: fresh.label, smallcase: { name: fresh.label, scid: 'SCNEW01' } });
+  // Fresh action from the wizard — sc is the smallcase selected in step 1 (FR15)
+  const onFresh = (client, fresh, sc) => {
+    const smallcase = sc ? { ...sc } : { name: fresh.label, scid: 'SCNEW01' };
+    if (fresh.flow === 'subscription') setFlow({ kind: 'subscription', client, smallcase });
+    else if (fresh.flow === 'profile') setFlow({ kind: 'profile', client, smallcase });
+    else setFlow({ kind: 'order', client, label: fresh.label, smallcase });
   };
 
   const onReport = (client) => setToast({ kind: 'success', title: 'Report generating', body: `Client Investment Report for ${client.name} (broker-platform smallcases only) is being prepared.` });
